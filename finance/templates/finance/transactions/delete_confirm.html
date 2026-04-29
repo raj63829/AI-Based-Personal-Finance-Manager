@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Delete Transaction{% endblock %}
+{% block page_title %}Delete Transaction{% endblock %}
+{% block content %}
+<div class="row justify-content-center animate-in">
+    <div class="col-12 col-md-6 col-lg-5">
+        <div class="card-ai" style="border-color:rgba(239,68,68,0.2);text-align:center;padding:36px">
+            <div style="font-size:48px;margin-bottom:16px">🗑️</div>
+            <div style="font-size:18px;font-weight:600;margin-bottom:8px">Delete Transaction?</div>
+            <div style="font-size:14px;color:var(--text-secondary);margin-bottom:6px">
+                <span class="category-pill">{{ transaction.category }}</span>
+            </div>
+            <div style="font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace;margin:12px 0;color:var(--accent-red)">
+                ₹{{ transaction.amount|floatformat:2 }}
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:24px">{{ transaction.date|date:"d M Y" }} · {{ transaction.transaction_type }}</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:24px">This action cannot be undone.</div>
+            <form method="post" class="d-flex gap-3 justify-content-center">
+                {% csrf_token %}
+                <button type="submit" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:var(--accent-red);padding:10px 24px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">
+                    Yes, Delete
+                </button>
+                <a href="{% url 'transactions' %}" class="btn-topbar">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

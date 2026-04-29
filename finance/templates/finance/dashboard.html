@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}
+    <span style="color:var(--text-muted);font-weight:400">Hello, </span>{{ request.user.first_name|default:request.user.username }} 👋
+{% endblock %}
+
+{% block content %}
+<!-- ── STAT CARDS ── -->
+<div class="row g-3 mb-4 animate-in">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card blue">
+            <div class="stat-icon blue"><i class="bi bi-arrow-down-circle-fill"></i></div>
+            <div class="stat-value">₹{{ summary.this_month_income|floatformat:0 }}</div>
+            <div class="stat-label">Monthly Income</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card red">
+            <div class="stat-icon red"><i class="bi bi-arrow-up-circle-fill"></i></div>
+            <div class="stat-value">₹{{ summary.this_month_expense|floatformat:0 }}</div>
+            <div class="stat-label">Monthly Expenses</div>
+            {% if summary.expense_change != 0 %}
+            <div class="stat-change {% if summary.expense_change > 0 %}down{% else %}up{% endif %}">
+                <i class="bi bi-arrow-{% if summary.expense_change > 0 %}up{% else %}down{% endif %}-short"></i>
+                {{ summary.expense_change|floatformat:1 }}% vs last month
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card green">
+            <div class="stat-icon green"><i class="bi bi-piggy-bank-fill"></i></div>
+            <div class="stat-value">₹{{ summary.this_month_savings|floatformat:0 }}</div>
+            <div class="stat-label">Monthly Savings</div>
+            <div class="stat-change {% if summary.savings_rate >= 20 %}up{% else %}down{% endif %}">
+                <i class="bi bi-percent"></i> {{ summary.savings_rate }}% rate
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card amber">
+            <div class="stat-icon amber"><i class="bi bi-bank2"></i></div>
+            <div class="stat-value">₹{{ summary.net_worth|floatformat:0 }}</div>
+            <div class="stat-label">Net Worth</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── CHARTS ROW ── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-8 animate-in delay-1">
+        <div class="card-ai">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <div style="font-size:15px;font-weight:600">Income vs Expenses</div>
+                    <div style="font-size:12px;color:var(--text-muted)">Last 6 months</div>
+                </div>
+                <div style="display:flex;gap:16px;font-size:12px;color:var(--text-muted)">
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#3b82f6;margin-right:5px"></span>Income</span>
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#ef4444;margin-right:5px"></span>Expense</span>
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#10b981;margin-right:5px"></span>Savings</span>
+                </div>
+            </div>
+            <div class="chart-wrapper" style="height:240px">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4 animate-in delay-2">
+        <div class="card-ai h-100">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px">Spending by Category</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">This month</div>
+            <div class="chart-wrapper" style="height:180px">
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="categoryLegend" style="margin-top:14px;font-size:12px"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ── AI RECOMMENDATIONS + RECENT TRANSACTIONS ── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-5 animate-in delay-2">
+        <div class="card-ai h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span style="font-size:18px">🤖</span>
+                <div>
+                    <div style="font-size:15px;font-weight:600">AI Recommendations</div>
+                    <div style="font-size:11px;color:var(--text-muted)">Personalized financial insights</div>
+                </div>
+            </div>
+
+            {% if recommendations %}
+                {% for rec in recommendations %}
+                <div class="alert-ai
+                    {% if rec.type == 'warning' %}alert-warning-ai
+                    {% elif rec.type == 'success' %}alert-success-ai
+                    {% elif rec.type == 'danger' %}alert-danger-ai
+                    {% else %}alert-info-ai{% endif %}
+                    mb-2">
+                    <div>
+                        <div style="font-weight:600;font-size:13px;margin-bottom:3px">{{ rec.title }}</div>
+                        <div style="font-size:12px;opacity:0.8">{{ rec.message }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center;padding:30px 0;color:var(--text-muted)">
+                    <div style="font-size:40px;margin-bottom:10px">🎉</div>
+                    <div style="font-size:13px">Add transactions to get AI-powered recommendations!</div>
+                </div>
+            {% endif %}
+
+            {% if anomalies %}
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <div style="font-size:12px;font-weight:600;color:var(--accent-amber);margin-bottom:8px">
+                    ⚡ Unusual Transactions Detected
+                </div>
+                {% for a in anomalies %}
+                <div style="font-size:12px;color:var(--text-secondary);padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+                    <span class="category-pill">{{ a.category }}</span>
+                    <span class="amount-expense ms-2">₹{{ a.amount|floatformat:0 }}</span>
+                    <span style="color:var(--text-muted)"> on {{ a.date }}</span>
+                    <span style="color:var(--accent-amber);font-size:11px;display:block;margin-top:2px">{{ a.deviation }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7 animate-in delay-3">
+        <div class="card-ai h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div style="font-size:15px;font-weight:600">Recent Transactions</div>
+                <a href="{% url 'transactions' %}" style="font-size:12px;color:var(--accent-blue);text-decoration:none">View all →</a>
+            </div>
+            {% if recent_transactions %}
+            <div style="overflow-x:auto">
+                <table class="table-ai w-100">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Type</th>
+                            <th style="text-align:right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in recent_transactions %}
+                        <tr>
+                            <td style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">{{ t.date|date:"d M" }}</td>
+                            <td><span class="category-pill">{{ t.category }}</span></td>
+                            <td style="font-size:13px;color:var(--text-secondary)">{{ t.description|truncatechars:25 }}</td>
+                            <td>
+                                {% if t.transaction_type == 'Income' %}
+                                    <span class="badge-income">Income</span>
+                                {% else %}
+                                    <span class="badge-expense">Expense</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align:right">
+                                {% if t.transaction_type == 'Income' %}
+                                    <span class="amount-income">+₹{{ t.amount|floatformat:0 }}</span>
+                                {% else %}
+                                    <span class="amount-expense">-₹{{ t.amount|floatformat:0 }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:40px 0;color:var(--text-muted)">
+                <div style="font-size:40px;margin-bottom:10px">📊</div>
+                <div style="font-size:14px">No transactions yet.</div>
+                <a href="{% url 'add_transaction' %}" style="color:var(--accent-blue);font-size:13px">Add your first transaction →</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── BUDGET + SAVINGS GOALS ── -->
+<div class="row g-3">
+    <div class="col-12 col-lg-6 animate-in delay-3">
+        <div class="card-ai">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div style="font-size:15px;font-weight:600">Budget Status</div>
+                <a href="{% url 'add_budget' %}" class="btn-primary-ai" style="font-size:12px;padding:6px 12px">+ Add Budget</a>
+            </div>
+            {% if budgets %}
+                {% for b in budgets %}
+                {% with pct=b.get_percentage spent=b.get_spent %}
+                <div style="margin-bottom:16px">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span style="font-size:13px;font-weight:500">{{ b.category }}</span>
+                        <span style="font-size:12px;font-family:'JetBrains Mono',monospace;color:{% if pct >= 100 %}var(--accent-red){% elif pct >= 80 %}var(--accent-amber){% else %}var(--text-secondary){% endif %}">
+                            ₹{{ spent|floatformat:0 }} / ₹{{ b.monthly_limit|floatformat:0 }}
+                        </span>
+                    </div>
+                    <div class="progress-ai">
+                        <div class="progress-bar-ai" style="width:{{ pct|default:0 }}%;background:{% if pct >= 100 %}linear-gradient(90deg,#ef4444,#f87171){% elif pct >= 80 %}linear-gradient(90deg,#f59e0b,#fbbf24){% else %}linear-gradient(90deg,#3b82f6,#06b6d4){% endif %}"></div>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:3px">{{ pct }}% used</div>
+                </div>
+                {% endwith %}
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center;padding:20px 0;color:var(--text-muted);font-size:13px">
+                    No budgets set. <a href="{% url 'add_budget' %}" style="color:var(--accent-blue)">Create one →</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6 animate-in delay-4">
+        <div class="card-ai">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div style="font-size:15px;font-weight:600">Savings Goals</div>
+                <a href="{% url 'add_savings_goal' %}" class="btn-primary-ai" style="font-size:12px;padding:6px 12px">+ Add Goal</a>
+            </div>
+            {% if savings_goals %}
+                {% for goal in savings_goals %}
+                {% with pct=goal.get_progress %}
+                <div style="margin-bottom:16px">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div>
+                            <span style="font-size:13px;font-weight:500">{{ goal.name }}</span>
+                            <span style="font-size:11px;color:var(--text-muted);margin-left:6px">by {{ goal.target_date|date:"M Y" }}</span>
+                        </div>
+                        <span style="font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--accent-green)">
+                            ₹{{ goal.current_amount|floatformat:0 }} / ₹{{ goal.target_amount|floatformat:0 }}
+                        </span>
+                    </div>
+                    <div class="progress-ai">
+                        <div class="progress-bar-ai" style="width:{{ pct }}%;background:linear-gradient(90deg,#10b981,#34d399)"></div>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:3px">{{ pct }}% achieved</div>
+                </div>
+                {% endwith %}
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center;padding:20px 0;color:var(--text-muted);font-size:13px">
+                    No goals set. <a href="{% url 'add_savings_goal' %}" style="color:var(--accent-blue)">Create one →</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const monthlyData = {{ monthly_trend_json|safe }};
+const categoryData = {{ category_json|safe }};
+
+// ── TREND CHART ──
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+    type: 'bar',
+    data: {
+        labels: monthlyData.map(d => d.month),
+        datasets: [
+            {
+                label: 'Income',
+                data: monthlyData.map(d => d.income),
+                backgroundColor: 'rgba(59,130,246,0.7)',
+                borderRadius: 5,
+                borderSkipped: false,
+            },
+            {
+                label: 'Expense',
+                data: monthlyData.map(d => d.expense),
+                backgroundColor: 'rgba(239,68,68,0.7)',
+                borderRadius: 5,
+                borderSkipped: false,
+            },
+            {
+                label: 'Savings',
+                data: monthlyData.map(d => d.savings),
+                type: 'line',
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16,185,129,0.1)',
+                pointBackgroundColor: '#10b981',
+                pointRadius: 4,
+                tension: 0.4,
+                fill: true,
+                yAxisID: 'y',
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#111927',
+                borderColor: 'rgba(99,179,237,0.2)',
+                borderWidth: 1,
+                titleColor: '#e2e8f0',
+                bodyColor: '#94a3b8',
+                callbacks: {
+                    label: (ctx) => ` ₹${ctx.raw.toLocaleString('en-IN')}`
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: { display: false },
+                ticks: { color: '#475569', font: { size: 11 } }
+            },
+            y: {
+                grid: { color: 'rgba(255,255,255,0.04)' },
+                ticks: {
+                    color: '#475569', font: { size: 11 },
+                    callback: (v) => '₹' + (v/1000).toFixed(0) + 'k'
+                }
+            }
+        }
+    }
+});
+
+// ── DONUT CHART ──
+const colors = ['#3b82f6','#06b6d4','#10b981','#f59e0b','#8b5cf6','#ef4444','#ec4899','#14b8a6'];
+const catCtx = document.getElementById('categoryChart').getContext('2d');
+if (categoryData.length > 0) {
+    new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+            labels: categoryData.map(d => d.category),
+            datasets: [{
+                data: categoryData.map(d => d.total),
+                backgroundColor: colors.slice(0, categoryData.length),
+                borderWidth: 0,
+                hoverOffset: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#111927',
+                    borderColor: 'rgba(99,179,237,0.2)',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: (ctx) => ` ₹${ctx.raw.toLocaleString('en-IN')}`
+                    }
+                }
+            }
+        }
+    });
+
+    // Custom legend
+    const legend = document.getElementById('categoryLegend');
+    categoryData.slice(0, 6).forEach((d, i) => {
+        const item = document.createElement('div');
+        item.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04)';
+        item.innerHTML = `
+            <div style="display:flex;align-items:center;gap:7px">
+                <div style="width:8px;height:8px;border-radius:2px;background:${colors[i]}"></div>
+                <span style="color:#94a3b8">${d.category}</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;color:#e2e8f0">₹${d.total.toLocaleString('en-IN')}</span>
+        `;
+        legend.appendChild(item);
+    });
+} else {
+    catCtx.canvas.parentElement.innerHTML = '<div style="text-align:center;padding:40px 0;color:#475569;font-size:13px">No expense data for this month</div>';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Add Budget{% endblock %}
+{% block page_title %}Create Budget{% endblock %}
+{% block content %}
+<div class="row justify-content-center animate-in">
+    <div class="col-12 col-lg-6">
+        <div class="card-ai">
+            <div style="font-size:16px;font-weight:600;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+                💰 New Budget Limit
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <datalist id="categoryList">
+                    {% for cat in categories %}<option value="{{ cat }}">{% endfor %}
+                </datalist>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Category *</label>
+                        {{ form.category }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Monthly Limit (₹) *</label>
+                        {{ form.monthly_limit }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Month *</label>
+                        {{ form.month }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Year *</label>
+                        {{ form.year }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Alert Threshold (%) — Send alert when spending exceeds this %</label>
+                        {{ form.alert_threshold }}
+                    </div>
+                </div>
+                <div class="d-flex gap-3 mt-4 pt-3" style="border-top:1px solid var(--border)">
+                    <button type="submit" class="btn-primary-ai"><i class="bi bi-check-lg"></i> Create Budget</button>
+                    <a href="{% url 'budgets' %}" class="btn-topbar">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

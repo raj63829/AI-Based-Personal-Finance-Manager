@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Add Savings Goal{% endblock %}
+{% block page_title %}Create Savings Goal{% endblock %}
+{% block content %}
+<div class="row justify-content-center animate-in">
+    <div class="col-12 col-lg-6">
+        <div class="card-ai">
+            <div style="font-size:16px;font-weight:600;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+                🎯 New Savings Goal
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Goal Name *</label>
+                        {{ form.name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Target Amount (₹) *</label>
+                        {{ form.target_amount }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Current Savings (₹)</label>
+                        {{ form.current_amount }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Target Date *</label>
+                        {{ form.target_date }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Color</label>
+                        {{ form.color }}
+                    </div>
+                </div>
+                <div class="d-flex gap-3 mt-4 pt-3" style="border-top:1px solid var(--border)">
+                    <button type="submit" class="btn-primary-ai"><i class="bi bi-check-lg"></i> Create Goal</button>
+                    <a href="{% url 'savings_goals' %}" class="btn-topbar">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

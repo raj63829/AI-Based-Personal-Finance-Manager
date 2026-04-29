@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+{% block title %}AI Analytics{% endblock %}
+{% block page_title %}🤖 AI Analytics{% endblock %}
+
+{% block content %}
+<!-- Header Banner -->
+<div class="card-ai mb-4 animate-in" style="background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(6,182,212,0.06));border-color:rgba(59,130,246,0.2)">
+    <div class="row align-items-center">
+        <div class="col">
+            <div style="font-size:18px;font-weight:700;margin-bottom:4px">
+                AI-Powered Financial Intelligence
+            </div>
+            <div style="font-size:14px;color:var(--text-secondary)">
+                Spending pattern analysis, expense predictions, and anomaly detection using Machine Learning
+            </div>
+        </div>
+        <div class="col-auto" style="font-size:48px">🧠</div>
+    </div>
+</div>
+
+<!-- ── AI RECOMMENDATIONS ── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 animate-in delay-1">
+        <div class="card-ai">
+            <div style="font-size:15px;font-weight:600;margin-bottom:16px">💡 Personalized Recommendations</div>
+            {% if recommendations %}
+            <div class="row g-2">
+                {% for rec in recommendations %}
+                <div class="col-12 col-md-6">
+                    <div class="alert-ai
+                        {% if rec.type == 'warning' %}alert-warning-ai
+                        {% elif rec.type == 'success' %}alert-success-ai
+                        {% elif rec.type == 'danger' %}alert-danger-ai
+                        {% else %}alert-info-ai{% endif %}">
+                        <div>
+                            <div style="font-weight:600;font-size:13px;margin-bottom:4px">{{ rec.title }}</div>
+                            <div style="font-size:12px;opacity:0.85">{{ rec.message }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">
+                Add more transaction data to generate AI recommendations.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── SPENDING PATTERNS CHARTS ── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6 animate-in delay-2">
+        <div class="card-ai">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px">📊 Category Spending Patterns</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">All time spending by category</div>
+            <div class="chart-wrapper" style="height:260px">
+                <canvas id="categoryPatternChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6 animate-in delay-2">
+        <div class="card-ai">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px">📅 Spending by Day of Week</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">Which days you spend the most</div>
+            <div class="chart-wrapper" style="height:260px">
+                <canvas id="dowChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── PREDICTIONS + PAYMENT METHODS ── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7 animate-in delay-3">
+        <div class="card-ai">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px">🔮 Next Month Expense Predictions</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">
+                Based on your spending history using Linear Regression
+            </div>
+            {% if predictions %}
+            <div style="overflow-x:auto">
+                <table class="table-ai w-100">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th style="text-align:right">Predicted Amount</th>
+                            <th style="text-align:right">Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category, amount in predictions.items %}
+                        <tr>
+                            <td><span class="category-pill">{{ category }}</span></td>
+                            <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--accent-amber)">
+                                ₹{{ amount|floatformat:0 }}
+                            </td>
+                            <td style="text-align:right">
+                                <span style="font-size:11px;background:rgba(16,185,129,0.1);color:var(--accent-green);padding:2px 8px;border-radius:10px">
+                                    Estimated
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="chart-wrapper mt-4" style="height:200px">
+                <canvas id="predictionChart"></canvas>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px">
+                Need more transaction data for predictions.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5 animate-in delay-3">
+        <div class="card-ai mb-3">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px">💳 Payment Method Analysis</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">How you prefer to pay</div>
+            <div class="chart-wrapper" style="height:180px">
+                <canvas id="paymentChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Anomaly Detection -->
+        <div class="card-ai" style="border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.03)">
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px;color:var(--accent-amber)">
+                ⚡ Anomaly Detection
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                Unusual transactions (Z-score > 2.0)
+            </div>
+            {% if anomalies %}
+                {% for a in anomalies %}
+                <div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="category-pill" style="font-size:11px">{{ a.category }}</span>
+                        <span class="amount-expense" style="font-size:14px">₹{{ a.amount|floatformat:0 }}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px">
+                        {{ a.date }} · Avg: ₹{{ a.mean }}
+                    </div>
+                    <div style="font-size:11px;color:var(--accent-amber);margin-top:2px">{{ a.deviation }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center;padding:20px;color:var(--accent-green);font-size:13px">
+                    ✅ No unusual transactions detected!
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── ML INFO CARD ── -->
+<div class="card-ai animate-in delay-4" style="border-color:rgba(139,92,246,0.2);background:rgba(139,92,246,0.04)">
+    <div style="font-size:15px;font-weight:600;color:var(--accent-purple);margin-bottom:12px">🔬 AI/ML Techniques Used</div>
+    <div class="row g-3">
+        <div class="col-12 col-md-4">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Linear Regression</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Predicts next month's expenses per category based on historical monthly spending trends</div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Z-Score Anomaly Detection</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Identifies transactions that deviate significantly (>2σ) from your typical spending in each category</div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Rule-Based AI Recommender</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Analyzes savings rate, budget usage, and spending trends to generate personalized financial advice</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const patternsData = {{ patterns_json|safe }};
+const predictionsData = {{ predictions_json|safe }};
+
+const COLORS = ['#3b82f6','#06b6d4','#10b981','#f59e0b','#8b5cf6','#ef4444','#ec4899','#14b8a6','#84cc16'];
+
+// Category bar chart
+const catKeys = Object.keys(patternsData.category_totals || {});
+const catVals = Object.values(patternsData.category_totals || {});
+if (catKeys.length > 0) {
+    new Chart(document.getElementById('categoryPatternChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: catKeys,
+            datasets: [{
+                data: catVals,
+                backgroundColor: COLORS.slice(0, catKeys.length),
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#111927',
+                    borderColor: 'rgba(99,179,237,0.2)',
+                    borderWidth: 1,
+                    callbacks: { label: ctx => ` ₹${ctx.raw.toLocaleString('en-IN')}` }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { color: '#475569', callback: v => '₹' + (v/1000).toFixed(0) + 'k' }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 11 } }
+                }
+            }
+        }
+    });
+}
+
+// Day of Week chart
+const dowData = patternsData.day_of_week || {};
+const dowGradient = ['#3b82f6','#4f92ff','#60a5fa','#93c5fd','#4f92ff','#3b82f6','#2563eb'];
+new Chart(document.getElementById('dowChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: Object.keys(dowData),
+        datasets: [{
+            data: Object.values(dowData),
+            backgroundColor: dowGradient,
+            borderRadius: 6,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false },
+            tooltip: { backgroundColor: '#111927', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1,
+                callbacks: { label: ctx => ` ₹${ctx.raw.toLocaleString('en-IN')}` } }
+        },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' },
+                ticks: { color: '#475569', callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+        }
+    }
+});
+
+// Prediction chart
+const predKeys = Object.keys(predictionsData);
+const predVals = Object.values(predictionsData);
+if (predKeys.length > 0) {
+    new Chart(document.getElementById('predictionChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: predKeys,
+            datasets: [{
+                label: 'Predicted ₹',
+                data: predVals,
+                backgroundColor: 'rgba(245,158,11,0.7)',
+                borderRadius: 5,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false },
+                tooltip: { backgroundColor: '#111927', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1,
+                    callbacks: { label: ctx => ` ₹${ctx.raw.toLocaleString('en-IN')}` } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 30 } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { color: '#475569', callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+            }
+        }
+    });
+}
+
+// Payment method donut
+const pmData = patternsData.payment_methods || {};
+const pmKeys = Object.keys(pmData);
+if (pmKeys.length > 0) {
+    new Chart(document.getElementById('paymentChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: pmKeys,
+            datasets: [{
+                data: Object.values(pmData),
+                backgroundColor: COLORS.slice(0, pmKeys.length),
+                borderWidth: 0,
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '65%',
+            plugins: {
+                legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, padding: 10, boxWidth: 10 } },
+                tooltip: { backgroundColor: '#111927', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1,
+                    callbacks: { label: ctx => ` ₹${ctx.raw.toLocaleString('en-IN')}` } }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}
